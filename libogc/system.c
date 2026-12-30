@@ -1130,9 +1130,30 @@ void SYS_Init(void)
 	_CPU_ISR_Restore(level);
 }
 
+// global ctor code (this doesn't get run by CRT for some reason)
+typedef void (*ctor_func)(void);
+
+extern ctor_func __CTOR_LIST__[];
+extern ctor_func __CTOR_END__[];
+
+static void run_global_constructors(void)
+{
+    ctor_func *p;
+
+    for (p = __CTOR_END__ - 1; p > __CTOR_LIST__; --p)
+    {
+        if (*p != NULL && *p != (ctor_func)-1)
+        {
+            (*p)();
+        }
+    }
+}
+
 // This function gets called inside the main thread, prior to the application's main() function
 void SYS_PreMain(void)
 {
+    run_global_constructors();
+
 #if defined(HW_RVL)
 	u32 i;
 
